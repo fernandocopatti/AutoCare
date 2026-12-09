@@ -1068,6 +1068,17 @@
         <p style="font-size:12px;color:var(--muted);margin-top:6px">Usada para estimar autonomia (média × tanque). Compass costuma ser 60 L.</p>
       </div>
       <div class="form-group">
+        <label>Média de consumo (km/L)</label>
+        <select id="v-modo-media">
+          <option value="somente_cheio">Só tanque cheio (mais preciso)</option>
+          <option value="parcial">Incluir parciais (estimativa a cada abastecimento)</option>
+        </select>
+        <p style="font-size:12px;color:var(--muted);margin-top:6px">
+          <strong>Só tanque cheio:</strong> média confiável entre dois enchimentos (soma os parciais no meio).<br>
+          <strong>Incluir parciais:</strong> mostra média em todo lançamento (útil se você quase nunca completa o tanque).
+        </p>
+      </div>
+      <div class="form-group">
         <label>Foto do veículo (miniatura)</label>
         <div class="photo-area" style="padding:12px" onclick="document.getElementById('v-foto').click()">
           <div id="v-foto-preview" style="min-height:60px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px">📷 Toque para enviar foto</div>
@@ -2980,6 +2991,12 @@
     /** Sempre que houver correção ou feature nova, acrescente no TOPO com id único */
     const NOVIDADES = [
       {
+        id: '2026-11-23-modo-media',
+        data: '2026-11-23',
+        titulo: 'Média parcial ou só tanque cheio',
+        corpo: 'No cadastro de cada veículo você escolhe se a média km/L usa só tanques cheios (mais preciso) ou também abastecimentos parciais (estimativa).'
+      },
+      {
         id: '2026-10-29-nfe',
         data: '2026-10-29',
         titulo: 'Anexo de NF-e nas manutenções',
@@ -3884,6 +3901,8 @@
         set('v-placa', v.placa);
         set('v-km', v.km);
         set('v-tanque', v.capacidadeTanque != null ? v.capacidadeTanque : 60);
+        const mm = document.getElementById('v-modo-media');
+        if (mm) mm.value = (v.modoMedia === 'parcial') ? 'parcial' : 'somente_cheio';
         window._fotoVeiculoPendente = v.foto || null;
         const prev = document.getElementById('v-foto-preview');
         if (prev) prev.innerHTML = v.foto
@@ -3901,6 +3920,8 @@
         set('v-placa', '');
         set('v-km', '');
         set('v-tanque', '60');
+        const mm0 = document.getElementById('v-modo-media');
+        if (mm0) mm0.value = 'somente_cheio';
         window._fotoVeiculoPendente = null;
         const prev = document.getElementById('v-foto-preview');
         if (prev) prev.innerHTML = '📷 Toque para enviar foto';
@@ -4109,6 +4130,7 @@
       const km = parseInt(document.getElementById('v-km').value, 10);
       let capacidadeTanque = parseFloat(document.getElementById('v-tanque')?.value);
       if (isNaN(capacidadeTanque) || capacidadeTanque < 20 || capacidadeTanque > 150) capacidadeTanque = 60;
+      const modoMedia = (document.getElementById('v-modo-media')?.value === 'parcial') ? 'parcial' : 'somente_cheio';
 
       if (!marca) { toast('Selecione a marca'); return; }
       if (!modelo) { toast('Informe o modelo'); return; }
@@ -4121,12 +4143,12 @@
       if (id) {
         const v = DB.veiculos.find(x => x.id === id);
         if (!v) { toast('Veículo não encontrado'); return; }
-        Object.assign(v, { marca, modelo, ano, versao, motor, combustivel, cor, placa, km, capacidadeTanque, foto: window._fotoVeiculoPendente || null });
+        Object.assign(v, { marca, modelo, ano, versao, motor, combustivel, cor, placa, km, capacidadeTanque, modoMedia, foto: window._fotoVeiculoPendente || null });
         if (!v.ultimoAbastKm || km > v.ultimoAbastKm) v.ultimoAbastKm = km;
         toast('Veículo atualizado');
       } else {
         const novo = {
-          id: uid(), marca, modelo, ano, versao, motor, combustivel, cor, placa, km, capacidadeTanque,
+          id: uid(), marca, modelo, ano, versao, motor, combustivel, cor, placa, km, capacidadeTanque, modoMedia,
           foto: window._fotoVeiculoPendente || null,
           ultimoAbastKm: km, donoId: currentDonoId()
         };
@@ -4174,17 +4196,18 @@
       return (c > 0 && c < 200) ? c : 60;
     }
 
-    /**
-     * Média geral (funciona com parciais):
-     * (km do último − km do primeiro) / soma dos litros dos abastecimentos depois do primeiro.
-     * Com vários lançamentos o erro do nível do tanque fica pequeno.
-     * Se houver ao menos 1 par tanque-cheio→tanque-cheio, prefere essa média (mais precisa).
-     */
+    /** Preferência do veículo: 'parcial' | 'somente_cheio' (padrão) */
+    function modoMediaVeiculo(vOrId) {
+      let v = vOrId;
+      if (typeof vOrId === 'string') v = (DB.veiculos || []).find(x => x.id === vOrId);
+      if (!v) return 'somente_cheio';
+      return v.modoMedia === 'parcial' ? 'parcial' : 'somente_cheio';
+    }
+
     /**
      * Intervalos tanque-cheio → tanque-cheio:
      * km = km_cheio_atual − km_cheio_anterior
      * litros = soma de TODOS os abastecimentos DEPOIS do cheio anterior até este cheio (inclusive)
-     * (parciais no meio entram na conta; o litro do cheio anterior NÃO entra)
      */
     function intervalosTanqueCheio(veiculoId) {
       const list = (DB.abastecimentos || [])
@@ -4219,7 +4242,34 @@
       return out;
     }
 
+    /** Média acumulada (qualquer abastecimento): (último km − primeiro) / litros após o primeiro */
+    function mediaAcumuladaParcial(veiculoId) {
+      const list = (DB.abastecimentos || [])
+        .filter(a => a.veiculoId === veiculoId)
+        .sort((a, b) => (a.km || 0) - (b.km || 0) || String(a.data || '').localeCompare(String(b.data || '')));
+      if (list.length < 2) return null;
+      const primeiro = list[0];
+      const ultimo = list[list.length - 1];
+      const dist = (ultimo.km || 0) - (primeiro.km || 0);
+      let litros = 0;
+      for (let i = 1; i < list.length; i++) litros += Number(list[i].litros) || 0;
+      if (dist <= 0 || litros <= 0) return null;
+      return dist / litros;
+    }
+
     function mediaConsumoVeiculo(veiculoId) {
+      const modo = modoMediaVeiculo(veiculoId);
+      if (modo === 'parcial') {
+        // prefere média geral com parciais; se houver cheios, ainda pode usar, mas prioridade é acompanhar tudo
+        const acc = mediaAcumuladaParcial(veiculoId);
+        if (acc != null) return acc;
+        const iv = intervalosTanqueCheio(veiculoId);
+        if (!iv.length) return null;
+        let dist = 0, litros = 0;
+        iv.forEach(x => { dist += x.dist; litros += x.litros; });
+        return litros > 0 ? dist / litros : null;
+      }
+      // somente tanque cheio
       const iv = intervalosTanqueCheio(veiculoId);
       if (!iv.length) return null;
       let dist = 0, litros = 0;
@@ -4230,21 +4280,26 @@
 
     function mediaConsumoTexto(veiculoId) {
       const m = mediaConsumoVeiculo(veiculoId);
-      if (m == null) return '— (marque tanque cheio)';
+      const modo = modoMediaVeiculo(veiculoId);
+      if (m == null) {
+        return modo === 'parcial' ? '— (precisa de 2+ abastecimentos)' : '— (marque tanque cheio)';
+      }
       const v = (DB.veiculos || []).find(x => x.id === veiculoId);
       const cap = capacidadeTanqueVeiculo(v);
       const autonomia = Math.round(m * cap);
-      return m.toFixed(1).replace('.', ',') + ' km/L · ~' + fmtKm(autonomia) + ' km/tanque';
+      const sufixo = modo === 'parcial' ? ' · estim.' : '';
+      return m.toFixed(1).replace('.', ',') + ' km/L' + sufixo + ' · ~' + fmtKm(autonomia) + ' km/tanque';
     }
 
     /**
-     * Por lançamento:
-     * - sempre: km desde o abastecimento anterior (odômetro)
-     * - parcial: sem média
-     * - cheio: média só se existir cheio anterior; litros = soma dos parciais + este cheio
+     * Por lançamento (respeita modoMedia do veículo):
+     * - somente_cheio: média só em cheio com cheio anterior
+     * - parcial: em todo trecho com km e litros (estimativa)
      */
     function mediaDoAbastecimento(a) {
       if (!a) return { rodados: null, media: null, confiavel: false, parcial: true, detalhe: '' };
+      const v = (DB.veiculos || []).find(x => x.id === a.veiculoId);
+      const modo = modoMediaVeiculo(v);
       const list = (DB.abastecimentos || [])
         .filter(x => x.veiculoId === a.veiculoId)
         .sort((x, y) => (x.km || 0) - (y.km || 0) || String(x.data || '').localeCompare(String(y.data || '')));
@@ -4252,23 +4307,41 @@
       const ant = idx > 0 ? list[idx - 1] : null;
       const rodados = ant ? ((a.km || 0) - (ant.km || 0)) : null;
       const rodadosOk = rodados != null && rodados > 0 ? rodados : null;
+      const L = Number(a.litros) || 0;
 
-      if (!a.tanqueCheio) {
-        return { rodados: rodadosOk, media: null, confiavel: false, parcial: true, detalhe: '' };
+      // Modo parcial: média do trecho desde o lançamento anterior
+      if (modo === 'parcial') {
+        if (rodadosOk == null || L <= 0) {
+          return { rodados: rodadosOk, media: null, confiavel: false, parcial: !a.tanqueCheio, detalhe: '' };
+        }
+        const media = rodadosOk / L;
+        const detalhe = a.tanqueCheio ? 'trecho (tanque cheio)' : 'estimativa (parcial)';
+        return {
+          rodados: rodadosOk,
+          media,
+          confiavel: !!a.tanqueCheio,
+          parcial: !a.tanqueCheio,
+          detalhe,
+          modo: 'parcial'
+        };
       }
 
-      // último tanque cheio antes deste
+      // Modo somente tanque cheio
+      if (!a.tanqueCheio) {
+        return { rodados: rodadosOk, media: null, confiavel: false, parcial: true, detalhe: '', modo: 'somente_cheio' };
+      }
+
       const prevCheio = list
         .filter(x => x.tanqueCheio && (x.km || 0) < (a.km || 0))
         .sort((x, y) => (y.km || 0) - (x.km || 0))[0];
 
       if (!prevCheio) {
-        return { rodados: rodadosOk, media: null, confiavel: false, parcial: false, detalhe: '1º tanque cheio' };
+        return { rodados: rodadosOk, media: null, confiavel: false, parcial: false, detalhe: '1º tanque cheio', modo: 'somente_cheio' };
       }
 
       const dist = (a.km || 0) - (prevCheio.km || 0);
       if (dist <= 0) {
-        return { rodados: rodadosOk, media: null, confiavel: false, parcial: false, detalhe: '' };
+        return { rodados: rodadosOk, media: null, confiavel: false, parcial: false, detalhe: '', modo: 'somente_cheio' };
       }
 
       let litros = 0;
@@ -4277,12 +4350,12 @@
         if (k > (prevCheio.km || 0) && k <= (a.km || 0)) litros += Number(x.litros) || 0;
       });
       if (litros <= 0) {
-        return { rodados: rodadosOk, media: null, confiavel: false, parcial: false, detalhe: '' };
+        return { rodados: rodadosOk, media: null, confiavel: false, parcial: false, detalhe: '', modo: 'somente_cheio' };
       }
 
       const media = dist / litros;
       const detalhe = fmtKm(dist) + ' km / ' + litros.toFixed(1).replace('.', ',') + ' L desde ' + fmtDate(prevCheio.data);
-      return { rodados: rodadosOk, media, confiavel: true, parcial: false, detalhe, distIntervalo: dist, litrosIntervalo: litros };
+      return { rodados: rodadosOk, media, confiavel: true, parcial: false, detalhe, distIntervalo: dist, litrosIntervalo: litros, modo: 'somente_cheio' };
     }
 
 
@@ -4564,12 +4637,12 @@
         const info = mediaDoAbastecimento(a);
         const rodadaTxt = info.rodados != null ? fmtKm(info.rodados) + ' km' : '—';
         let linhaMedia = '';
-        if (info.parcial) {
-          linhaMedia = 'Rodados: <strong style="color:var(--text)">' + rodadaTxt + '</strong> · Média: —';
-        } else if (info.media != null && info.confiavel) {
-          linhaMedia = 'Rodados: <strong style="color:var(--text)">' + rodadaTxt + '</strong> · Média: <strong style="color:var(--success)">' +
-            info.media.toFixed(1).replace('.', ',') + ' km/L</strong>' +
-            (info.detalhe ? '<br><span style="font-size:11px">' + info.detalhe + '</span>' : '');
+        if (info.media != null) {
+          const cor = info.confiavel ? 'var(--success)' : 'var(--text)';
+          const nota = info.confiavel ? '' : (info.parcial ? ' · <em>estimativa</em>' : '');
+          linhaMedia = 'Rodados: <strong style="color:var(--text)">' + rodadaTxt + '</strong> · Média: <strong style="color:' + cor + '">' +
+            info.media.toFixed(1).replace('.', ',') + ' km/L</strong>' + nota +
+            (info.detalhe && info.confiavel ? '<br><span style="font-size:11px">' + info.detalhe + '</span>' : '');
         } else {
           linhaMedia = 'Rodados: <strong style="color:var(--text)">' + rodadaTxt + '</strong> · Média: —' +
             (info.detalhe ? ' · <em>' + info.detalhe + '</em>' : '');
