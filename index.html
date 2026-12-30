@@ -1,835 +1,661 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>AutoCare</title>
-  <meta name="description" content="Gestão de veículos, manutenção, oficinas e agendamentos" />
-  <meta name="theme-color" content="#2563EB" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="AutoCare" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <link rel="manifest" href="manifest.webmanifest" />
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
-  <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css">
-  <!-- Google Identity Services - substitua SEU_CLIENT_ID pelo Client ID do Google Cloud -->
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script>
-    if (window.pdfjsLib) {
-      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
-  </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rodagem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#15181B; --panel:#1D2226; --panel-2:#262B30; --border:#31383E;
+  --text:#EDEAE2; --text-dim:#8D9399; --text-faint:#5D6469;
+  --accent:#E8862A; --accent-dim:#8A5321; --accent-2:#4E9BC4; --accent-2-dim:#2C5A73;
+  --danger:#E1615C; --danger-dim:#5A2624; --success:#5FA777; --success-dim:#25402F;
+  --radius:10px;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px);}
+body{
+  height:100%;margin:0;background:var(--bg);color:var(--text);
+  font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.num{font-family:'Space Grotesk',sans-serif;}
+#app{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;position:relative;}
+.topbar{
+  padding:18px 20px 14px;border-bottom:1px solid var(--border);
+  padding-top:calc(18px + env(safe-area-inset-top,0px));
+}
+.topbar .brand{display:flex;align-items:center;justify-content:space-between;}
+.topbar h1{font-size:20px;font-weight:700;margin:0;letter-spacing:.2px;}
+.topbar .brand small{color:var(--text-faint);font-size:12px;}
+.km-hero{margin-top:14px;background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:baseline;justify-content:space-between;}
+.km-hero .label{font-size:12px;color:var(--text-dim);text-transform:lowercase;}
+.km-hero .val{font-size:30px;font-weight:700;letter-spacing:.5px;}
+.km-hero .unit{font-size:13px;color:var(--text-dim);margin-left:4px;}
+main{flex:1;padding:16px 20px 96px;}
+.view{display:none;}
+.view.active{display:block;}
+section.block{margin-bottom:22px;}
+.block h2{font-size:14px;font-weight:600;color:var(--text-dim);text-transform:none;margin:0 0 10px;font-family:'Inter',sans-serif;}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:10px;}
+.card.tight{padding:12px 14px;}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+.row + .row{margin-top:8px;}
+.chip{display:inline-block;font-size:11px;padding:3px 9px;border-radius:20px;font-weight:600;}
+.chip.overdue{background:var(--danger-dim);color:#F5B4B1;}
+.chip.soon{background:var(--accent-dim);color:#F5C68D;}
+.chip.ok{background:var(--success-dim);color:#A9D8B9;}
+.muted{color:var(--text-dim);font-size:13px;}
+.faint{color:var(--text-faint);font-size:12px;}
+.empty{border:1px dashed var(--border);border-radius:var(--radius);padding:22px 16px;text-align:center;color:var(--text-dim);font-size:13px;}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.stat{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;}
+.stat .label{font-size:11px;color:var(--text-dim);}
+.stat .val{font-size:20px;font-weight:700;margin-top:2px;}
+button{font-family:inherit;}
+.btn{
+  appearance:none;border:1px solid var(--border);background:var(--panel-2);color:var(--text);
+  padding:11px 16px;border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer;
+}
+.btn:active{transform:scale(0.98);}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#241300;}
+.btn.block{width:100%;}
+.btn.ghost{background:transparent;}
+.btn.small{padding:8px 12px;font-size:13px;}
+.btn.danger-text{color:var(--danger);border-color:var(--danger-dim);background:transparent;}
+label{display:block;font-size:12px;color:var(--text-dim);margin:12px 0 5px;}
+label:first-child{margin-top:0;}
+input,select,textarea{
+  width:100%;background:var(--panel-2);border:1px solid var(--border);color:var(--text);
+  padding:10px 12px;border-radius:8px;font-size:15px;font-family:inherit;
+}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent-2);}
+textarea{resize:vertical;min-height:60px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.helper{font-size:11px;color:var(--text-faint);margin-top:4px;}
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;
+  display:flex;background:var(--panel);border-top:1px solid var(--border);
+  padding:8px 6px calc(8px + env(safe-area-inset-bottom,0px));
+}
+.tabbar button{
+  flex:1;background:none;border:none;color:var(--text-faint);display:flex;flex-direction:column;
+  align-items:center;gap:3px;font-size:11px;padding:6px 2px;border-radius:8px;
+}
+.tabbar button.active{color:var(--accent);}
+.tabbar .ic{width:20px;height:20px;display:block;}
+.fab-add{position:absolute;top:0;right:0;}
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-end;justify-content:center;z-index:50;
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  width:100%;max-width:480px;background:var(--bg);border-top:1px solid var(--border);
+  border-radius:16px 16px 0 0;max-height:88vh;overflow-y:auto;padding:16px 20px calc(20px + env(safe-area-inset-bottom,0px));
+}
+.modal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.modal-head h3{font-size:16px;margin:0;}
+.modal-head button{background:none;border:none;color:var(--text-dim);font-size:20px;padding:4px 8px;}
+.err{color:var(--danger);font-size:12px;margin-top:5px;display:none;}
+.err.show{display:block;}
+.photo-input{
+  border:1px dashed var(--border);border-radius:8px;padding:14px;text-align:center;
+  color:var(--text-dim);font-size:13px;cursor:pointer;position:relative;
+}
+.photo-input img{max-width:100%;border-radius:6px;display:block;margin-top:8px;}
+.photo-input input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;}
+.ocr-status{font-size:12px;color:var(--accent-2);margin-top:6px;display:none;}
+.ocr-status.show{display:block;}
+.item-photo{width:44px;height:44px;border-radius:6px;object-fit:cover;border:1px solid var(--border);}
+.list-item{display:flex;gap:10px;align-items:flex-start;}
+.list-item .grow{flex:1;min-width:0;}
+.list-item .ttl{font-size:14px;font-weight:600;}
+.list-item .meta{font-size:12px;color:var(--text-dim);margin-top:2px;}
+.list-item .cost{font-size:14px;font-weight:600;color:var(--accent-2);white-space:nowrap;}
+hr.sep{border:none;border-top:1px solid var(--border);margin:10px 0;}
+</style>
 </head>
 <body>
-<div role="status" style="background:#fff3cd;color:#713f12;padding:10px;text-align:center;font:13px system-ui">VERSÃO DE TESTES: dados locais não criptografados. Não use informações reais. Perfis privilegiados e login Google desativados.</div>
+<div id="app">
 
-
-  <!-- ========== CADASTRO / PRIMEIRO ACESSO ========== -->
-  <div id="cadastro" class="login-screen" style="display:none">
-    <div class="login-box" style="max-width:440px">
-      <div class="login-logo">
-        <div class="brand-mark" style="width:56px;height:56px;border-radius:14px"><svg class="brand-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <defs>
-    <linearGradient id="acBlue" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#3B82F6"/>
-      <stop offset="100%" stop-color="#2563EB"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="#0F172A"/>
-  <circle cx="32" cy="32" r="22" fill="none" stroke="url(#acBlue)" stroke-width="2.5"/>
-  <!-- car simplified -->
-  <path fill="#E5E7EB" d="M14 36c0-1.2.6-2.3 1.6-3l3.2-2.2c.7-.5 1.5-.7 2.3-.7h21.8c.8 0 1.6.3 2.2.8l3.5 2.4c.9.6 1.4 1.6 1.4 2.7v3.2c0 1.3-1 2.4-2.3 2.4h-2.1c-.3 1.9-2 3.3-4 3.3s-3.7-1.4-4-3.3H26.4c-.3 1.9-2 3.3-4 3.3s-3.7-1.4-4-3.3h-1.1C15.9 41.6 14 40 14 38V36z"/>
-  <path fill="#94A3B8" d="M22 31.2l2.4-3.6c.4-.6 1-.9 1.7-.9h12.2c.7 0 1.3.3 1.7.9l2.2 3.6H22z"/>
-  <circle cx="22.4" cy="40.5" r="2.4" fill="#0F172A"/>
-  <circle cx="41.6" cy="40.5" r="2.4" fill="#0F172A"/>
-  <!-- gear -->
-  <g transform="translate(40,18)">
-    <circle cx="8" cy="8" r="7.2" fill="#CBD5E1"/>
-    <circle cx="8" cy="8" r="3.6" fill="#0F172A"/>
-    <g fill="#CBD5E1">
-      <rect x="6.5" y="-0.5" width="3" height="3.2" rx="0.6"/>
-      <rect x="6.5" y="13.3" width="3" height="3.2" rx="0.6"/>
-      <rect x="-0.5" y="6.5" width="3.2" height="3" rx="0.6"/>
-      <rect x="13.3" y="6.5" width="3.2" height="3" rx="0.6"/>
-    </g>
-    <!-- red check -->
-    <path d="M4.8 8.2l1.8 1.8 4.2-4.4" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-</svg></div>
-        <div class="brand-word" style="font-size:22px">Auto<span>Care</span></div>
-      </div>
-      <h1 style="font-size:20px;margin-top:4px">Criar conta</h1>
-      <p class="subtitle">Escolha o perfil e preencha seus dados</p>
-
-      <label style="display:block;font-size:13px;font-weight:500;margin-bottom:10px;color:var(--text-secondary)">Tipo de perfil *</label>
-      <div class="role-grid" id="cad-role-grid">
-        <div class="role-card selected" data-role="dono" onclick="selectCadRole(this)">
-          <div class="role-icon">👤</div>
-          <div>
-            <div class="role-title">Proprietário</div>
-            <div class="role-desc">Meus veículos e manutenções</div>
-          </div>
-        </div>
-        <div class="role-card" data-role="mecanica" onclick="selectCadRole(this)">
-          <div class="role-icon">🔧</div>
-          <div>
-            <div class="role-title">Oficina / Mecânica</div>
-            <div class="role-desc">Agenda e serviços (aguarda aprovação)</div>
-          </div>
-        </div>
-        <div class="role-card" data-role="admin" onclick="selectCadRole(this)">
-          <div class="role-icon">⚙️</div>
-          <div>
-            <div class="role-title">Administrador</div>
-            <div class="role-desc">Gestão do app e oficinas</div>
-          </div>
-        </div>
-      </div>
-
-      <div id="cad-google-wrap" style="margin:14px 0;text-align:center">
-        <p style="font-size:12px;color:var(--muted);margin-bottom:8px">Opcional — agiliza nome e e-mail</p>
-        <div id="cad-google-btn" style="display:flex;justify-content:center"></div>
-      </div>
-
-      <!-- Campos comuns -->
-      <div class="form-group">
-        <label>Nome completo *</label>
-        <input type="text" id="cad-nome" placeholder="Como você quer ser identificado" autocomplete="name" />
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>Telefone / WhatsApp *</label>
-          <input type="tel" id="cad-telefone" placeholder="(00) 90000-0000" />
-        </div>
-        <div class="form-group">
-          <label>E-mail</label>
-          <input type="email" id="cad-email" placeholder="seu@email.com" />
-        </div>
-      </div>
-
-      <!-- Só proprietário -->
-      <div id="cad-dono-extra">
-        <div class="form-row">
-          <div class="form-group">
-            <label>Cidade</label>
-            <input type="text" id="cad-cidade" placeholder="Sua cidade" />
-          </div>
-          <div class="form-group">
-            <label>UF</label>
-            <input type="text" id="cad-uf" placeholder="RS" maxlength="2" style="text-transform:uppercase" />
-          </div>
-        </div>
-      </div>
-
-      <!-- Só mecânica / oficina -->
-      <div id="cad-mec-extra" style="display:none">
-        <div class="form-group">
-          <label>Nome da oficina *</label>
-          <input type="text" id="cad-of-nome" placeholder="Ex: Master Mecânica" />
-        </div>
-        <div class="form-group">
-          <label>Razão social</label>
-          <input type="text" id="cad-of-razao" placeholder="Opcional" />
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>CNPJ</label>
-            <input type="text" id="cad-of-cnpj" placeholder="00.000.000/0000-00" />
-          </div>
-          <div class="form-group">
-            <label>Telefone da oficina</label>
-            <input type="tel" id="cad-of-tel" placeholder="(00) 3000-0000" />
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Endereço</label>
-          <input type="text" id="cad-of-end" placeholder="Rua, número, bairro" />
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Cidade</label>
-            <input type="text" id="cad-of-cidade" />
-          </div>
-          <div class="form-group">
-            <label>UF</label>
-            <input type="text" id="cad-of-uf" maxlength="2" style="text-transform:uppercase" />
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Especialidades</label>
-          <input type="text" id="cad-of-esp" placeholder="Motor, freios, revisão…" />
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group">
-          <label>Criar PIN *</label>
-          <input type="password" id="cad-pin" inputmode="numeric" maxlength="12" placeholder="Mín. 4 dígitos" autocomplete="new-password" />
-        </div>
-        <div class="form-group">
-          <label>Confirmar PIN *</label>
-          <input type="password" id="cad-pin2" inputmode="numeric" maxlength="12" placeholder="Repita o PIN" autocomplete="new-password" />
-        </div>
-      </div>
-
-      <label style="display:flex;align-items:flex-start;gap:10px;margin:12px 0;cursor:pointer;font-size:14px">
-        <input type="checkbox" id="cad-bio" style="width:18px;height:18px;margin-top:2px;flex-shrink:0" />
-        <span>Ativar desbloqueio por <strong>biometria</strong> neste aparelho (Face ID / digital), se disponível</span>
-      </label>
-      <p id="cad-bio-status" style="font-size:12px;color:var(--muted);margin:-4px 0 12px"></p>
-
-      <button class="btn btn-primary btn-block" onclick="finalizarCadastro()">Criar conta e entrar</button>
-      <button class="btn btn-outline btn-block" style="margin-top:10px" onclick="mostrarLogin()">Já tenho conta — fazer login</button>
-    </div>
-  </div>
-
-  <!-- ========== LOGIN ========== -->
-  <div id="login" class="login-screen">
-    <div class="login-box">
-      <div class="login-logo">
-        <div class="brand-mark"><svg class="brand-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <defs>
-    <linearGradient id="acBlue" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#3B82F6"/>
-      <stop offset="100%" stop-color="#2563EB"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="#0F172A"/>
-  <circle cx="32" cy="32" r="22" fill="none" stroke="url(#acBlue)" stroke-width="2.5"/>
-  <!-- car simplified -->
-  <path fill="#E5E7EB" d="M14 36c0-1.2.6-2.3 1.6-3l3.2-2.2c.7-.5 1.5-.7 2.3-.7h21.8c.8 0 1.6.3 2.2.8l3.5 2.4c.9.6 1.4 1.6 1.4 2.7v3.2c0 1.3-1 2.4-2.3 2.4h-2.1c-.3 1.9-2 3.3-4 3.3s-3.7-1.4-4-3.3H26.4c-.3 1.9-2 3.3-4 3.3s-3.7-1.4-4-3.3h-1.1C15.9 41.6 14 40 14 38V36z"/>
-  <path fill="#94A3B8" d="M22 31.2l2.4-3.6c.4-.6 1-.9 1.7-.9h12.2c.7 0 1.3.3 1.7.9l2.2 3.6H22z"/>
-  <circle cx="22.4" cy="40.5" r="2.4" fill="#0F172A"/>
-  <circle cx="41.6" cy="40.5" r="2.4" fill="#0F172A"/>
-  <!-- gear -->
-  <g transform="translate(40,18)">
-    <circle cx="8" cy="8" r="7.2" fill="#CBD5E1"/>
-    <circle cx="8" cy="8" r="3.6" fill="#0F172A"/>
-    <g fill="#CBD5E1">
-      <rect x="6.5" y="-0.5" width="3" height="3.2" rx="0.6"/>
-      <rect x="6.5" y="13.3" width="3" height="3.2" rx="0.6"/>
-      <rect x="-0.5" y="6.5" width="3.2" height="3" rx="0.6"/>
-      <rect x="13.3" y="6.5" width="3.2" height="3" rx="0.6"/>
-    </g>
-    <!-- red check -->
-    <path d="M4.8 8.2l1.8 1.8 4.2-4.4" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-</svg></div>
-        <div class="brand-word">Auto<span>Care</span></div>
-        <div class="brand-tag">Gestão · Manutenção · Oficinas</div>
-      </div>
-      <p class="subtitle" style="margin-top:8px">Entre com seu PIN ou conta Google</p>
-
-      <div class="form-group">
-        <label>Seu nome</label>
-        <input type="text" id="login-nome" placeholder="Ex: Maria Silva" autocomplete="name" />
-      </div>
-      <div class="form-group">
-        <label>PIN de acesso * <span style="font-weight:400;color:var(--muted)">(mín. 4 dígitos)</span></label>
-        <input type="password" id="login-pin" inputmode="numeric" pattern="[0-9]*" maxlength="12"
-          placeholder="••••" autocomplete="current-password" />
-        <p style="font-size:12px;color:var(--muted);margin-top:6px">
-          No 1º acesso o PIN é criado. Depois só entra com o PIN correto desta conta.
-        </p>
-      </div>
-
-      <label style="display:block;font-size:13px;font-weight:500;margin-bottom:10px;color:var(--text-secondary)">Tipo de acesso</label>
-      <div class="role-grid" id="role-grid">
-        <div class="role-card selected" data-role="dono" onclick="selectRole(this)">
-          <div class="role-icon">👤</div>
-          <div>
-            <div class="role-title">Proprietário</div>
-            <div class="role-desc">Veículos e custos</div>
-          </div>
-        </div>
-        <div class="role-card" data-role="mecanica" onclick="selectRole(this)">
-          <div class="role-icon">🔧</div>
-          <div>
-            <div class="role-title">Mecânica</div>
-            <div class="role-desc">Agenda e OS</div>
-          </div>
-        </div>
-        <div class="role-card" data-role="lavagem" onclick="selectRole(this)">
-          <div class="role-icon">🫧</div>
-          <div>
-            <div class="role-title">Lavagem</div>
-            <div class="role-desc">Agenda e serviços</div>
-          </div>
-        </div>
-        <div class="role-card" data-role="admin" onclick="selectRole(this)">
-          <div class="role-icon">⚙️</div>
-          <div>
-            <div class="role-title">Admin</div>
-            <div class="role-desc">Aprovar cadastros</div>
-          </div>
-        </div>
-      </div>
-
-      <div id="login-oficina-wrap" style="display:none">
-        <div class="form-group">
-          <label id="login-oficina-label">Estabelecimento aprovado</label>
-          <select id="login-oficina"></select>
-        </div>
-        <button type="button" class="btn btn-outline btn-block" style="margin-bottom:14px;border-style:dashed" id="btn-cad-estab" onclick="abrirCadastroOficinaPublico()">
-          📝 Cadastrar meu estabelecimento (aguardará aprovação)
-        </button>
-      </div>
-
-      <button class="btn btn-primary btn-block" onclick="fazerLogin()">Entrar</button>
-      <button type="button" class="btn btn-outline btn-block" id="login-bio-btn" style="margin-top:10px;display:none" onclick="entrarComBiometria()">
-        🔐 Entrar com biometria
-      </button>
-      <p style="font-size:11px;color:var(--muted);text-align:center;margin-top:10px;line-height:1.4">
-        🔒 Use PIN e, se quiser, Google + biometria neste aparelho.
-      </p>
-      <button type="button" class="btn btn-ghost btn-block" style="margin-top:8px" onclick="mostrarCadastro()">Não tem conta? <strong>Criar cadastro</strong></button>
-
-      <div style="display:flex;align-items:center;gap:12px;margin:18px 0 14px">
-        <div style="flex:1;height:1px;background:var(--border)"></div>
-        <span style="font-size:12px;color:var(--muted)">ou</span>
-        <div style="flex:1;height:1px;background:var(--border)"></div>
-      </div>
-
-      <div id="google-btn-wrap" style="display:flex;justify-content:center;margin-bottom:8px">
-        <div id="g_id_onload"
-             data-client_id="366921253291-a1uf7a7h0urr8aa1uqmcbdolma6j2s3b.apps.googleusercontent.com"
-             data-context="signin"
-             data-callback="onGoogleSignIn"
-             data-auto_prompt="false">
-        </div>
-        <div class="g_id_signin"
-             data-type="standard"
-             data-shape="rectangular"
-             data-theme="outline"
-             data-text="signin_with"
-             data-size="large"
-             data-logo_alignment="left"
-             data-width="320">
-        </div>
-      </div>
-      <p style="font-size:11px;color:var(--muted);text-align:center;margin-bottom:12px">
-        Client ID configurado (projeto gestaocustos). Use em localhost:5500 ou fernandocopatti.github.io
-      </p>
-
-      <input type="file" id="import-backup" accept="application/json,.json" style="display:none" onchange="importarBackup(event)" />
-      <div class="login-footer">
-        <button class="btn btn-ghost btn-block" onclick="location.reload()">🔄 Recarregar App</button>
-      </div>
-      <p class="login-credit">Desenvolvido por <strong>Fernando Copatti</strong></p>
-    </div>
-  </div>
-
-  <!-- ========== APP DONO ========== -->
-  <div id="app-dono" class="app">
-    <div class="topbar">
-      <div class="topbar-brand"><div class="icon"><svg class="brand-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <defs>
-    <linearGradient id="acBlue" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#3B82F6"/>
-      <stop offset="100%" stop-color="#2563EB"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="#0F172A"/>
-  <circle cx="32" cy="32" r="22" fill="none" stroke="url(#acBlue)" stroke-width="2.5"/>
-  <!-- car simplified -->
-  <path fill="#E5E7EB" d="M14 36c0-1.2.6-2.3 1.6-3l3.2-2.2c.7-.5 1.5-.7 2.3-.7h21.8c.8 0 1.6.3 2.2.8l3.5 2.4c.9.6 1.4 1.6 1.4 2.7v3.2c0 1.3-1 2.4-2.3 2.4h-2.1c-.3 1.9-2 3.3-4 3.3s-3.7-1.4-4-3.3H26.4c-.3 1.9-2 3.3-4 3.3s-3.7-1.4-4-3.3h-1.1C15.9 41.6 14 40 14 38V36z"/>
-  <path fill="#94A3B8" d="M22 31.2l2.4-3.6c.4-.6 1-.9 1.7-.9h12.2c.7 0 1.3.3 1.7.9l2.2 3.6H22z"/>
-  <circle cx="22.4" cy="40.5" r="2.4" fill="#0F172A"/>
-  <circle cx="41.6" cy="40.5" r="2.4" fill="#0F172A"/>
-  <!-- gear -->
-  <g transform="translate(40,18)">
-    <circle cx="8" cy="8" r="7.2" fill="#CBD5E1"/>
-    <circle cx="8" cy="8" r="3.6" fill="#0F172A"/>
-    <g fill="#CBD5E1">
-      <rect x="6.5" y="-0.5" width="3" height="3.2" rx="0.6"/>
-      <rect x="6.5" y="13.3" width="3" height="3.2" rx="0.6"/>
-      <rect x="-0.5" y="6.5" width="3.2" height="3" rx="0.6"/>
-      <rect x="13.3" y="6.5" width="3.2" height="3" rx="0.6"/>
-    </g>
-    <!-- red check -->
-    <path d="M4.8 8.2l1.8 1.8 4.2-4.4" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-</svg></div> <span class="brand-name">Auto<span>Care</span></span></div>
-      <div class="topbar-right">
-        <button type="button" class="btn-bell" id="bell-dono" onclick="abrirPainelNovidades()" title="Novidades e tutorial">
-          🔔<span class="bell-dot" id="bell-dot-dono">0</span>
-        </button>
-        <span class="user-chip" id="dono-user-name" style="cursor:pointer" title="Editar meu cadastro" onclick="mostrarTela('dono','perfil')"></span>
-        <span class="badge badge-owner">👤 <span class="badge-text">Proprietário</span></span>
-        <button class="btn btn-sm btn-outline" onclick="sair()">Sair</button>
+  <header class="topbar">
+    <div class="brand">
+      <div>
+        <h1>Rodagem</h1>
+        <small id="vehicle-subtitle">nenhum veículo cadastrado</small>
       </div>
     </div>
-    <nav class="nav" id="nav-dono">
-      <button class="active" data-tela="veiculos" onclick="mostrarTela('dono','veiculos')">🚙 Veículos</button>
-      <button data-tela="oficinas" onclick="mostrarTela('dono','oficinas')">🏢 Onde agendar</button>
-      <button data-tela="abastecimento" onclick="mostrarTela('dono','abastecimento')">⛽ Abastecer</button>
-      <button data-tela="custos" onclick="mostrarTela('dono','custos')">💰 Custos</button>
-      <button data-tela="manutencao" onclick="mostrarTela('dono','manutencao')">🛠️ Manutenções</button>
-      <button data-tela="agendar" onclick="mostrarTela('dono','agendar')">📅 Meus agendamentos</button>
-      <button data-tela="perfil" onclick="mostrarTela('dono','perfil')">👤 Meu cadastro</button>
-      <button data-tela="backup" onclick="mostrarTela('dono','backup')">☁️ Backup</button>
-    </nav>
-    <main>
-      <div id="dono-veiculos" class="screen active"></div>
-      <div id="dono-oficinas" class="screen"></div>
-      <div id="dono-abastecimento" class="screen"></div>
-      <div id="dono-custos" class="screen"></div>
-      <div id="dono-manutencao" class="screen"></div>
-      <div id="dono-agendar" class="screen"></div>
-      <div id="dono-perfil" class="screen"></div>
-      <div id="dono-backup" class="screen"></div>
-    </main>
-    <div class="app-credit">Desenvolvido por <strong>Fernando Copatti</strong></div>
-  </div>
-
-  <!-- ========== APP MECÂNICA ========== -->
-  <div id="app-mecanica" class="app">
-    <div class="topbar">
-      <div class="topbar-brand"><div class="icon"><svg class="brand-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <defs>
-    <linearGradient id="acBlue" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#3B82F6"/>
-      <stop offset="100%" stop-color="#2563EB"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="#0F172A"/>
-  <circle cx="32" cy="32" r="22" fill="none" stroke="url(#acBlue)" stroke-width="2.5"/>
-  <!-- car simplified -->
-  <path fill="#E5E7EB" d="M14 36c0-1.2.6-2.3 1.6-3l3.2-2.2c.7-.5 1.5-.7 2.3-.7h21.8c.8 0 1.6.3 2.2.8l3.5 2.4c.9.6 1.4 1.6 1.4 2.7v3.2c0 1.3-1 2.4-2.3 2.4h-2.1c-.3 1.9-2 3.3-4 3.3s-3.7-1.4-4-3.3H26.4c-.3 1.9-2 3.3-4 3.3s-3.7-1.4-4-3.3h-1.1C15.9 41.6 14 40 14 38V36z"/>
-  <path fill="#94A3B8" d="M22 31.2l2.4-3.6c.4-.6 1-.9 1.7-.9h12.2c.7 0 1.3.3 1.7.9l2.2 3.6H22z"/>
-  <circle cx="22.4" cy="40.5" r="2.4" fill="#0F172A"/>
-  <circle cx="41.6" cy="40.5" r="2.4" fill="#0F172A"/>
-  <!-- gear -->
-  <g transform="translate(40,18)">
-    <circle cx="8" cy="8" r="7.2" fill="#CBD5E1"/>
-    <circle cx="8" cy="8" r="3.6" fill="#0F172A"/>
-    <g fill="#CBD5E1">
-      <rect x="6.5" y="-0.5" width="3" height="3.2" rx="0.6"/>
-      <rect x="6.5" y="13.3" width="3" height="3.2" rx="0.6"/>
-      <rect x="-0.5" y="6.5" width="3.2" height="3" rx="0.6"/>
-      <rect x="13.3" y="6.5" width="3.2" height="3" rx="0.6"/>
-    </g>
-    <!-- red check -->
-    <path d="M4.8 8.2l1.8 1.8 4.2-4.4" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-</svg></div> <span class="brand-name">Auto<span>Care</span></span></div>
-      <div class="topbar-right">
-        <button type="button" class="btn-bell" id="bell-mec" onclick="abrirPainelNovidades()" title="Novidades e tutorial">
-          🔔<span class="bell-dot" id="bell-dot-mec">0</span>
-        </button>
-        <span class="user-chip" id="mec-user-name"></span>
-        <span class="badge badge-shop" id="mec-oficina-badge">🔧 Oficina</span>
-        <button class="btn btn-sm btn-outline" onclick="sair()">Sair</button>
+    <div class="km-hero">
+      <div>
+        <div class="label">km atual</div>
+        <div><span class="val num" id="hero-km">—</span><span class="unit">km</span></div>
       </div>
+      <button class="btn small" id="btn-edit-km">atualizar km</button>
     </div>
-    <nav class="nav" id="nav-mecanica">
-      <button class="active" data-tela="agenda" onclick="mostrarTela('mecanica','agenda')">📋 Agenda</button>
-      <button data-tela="novo-agendamento" onclick="mostrarTela('mecanica','novo-agendamento')">📅 Agendar</button>
-      <button data-tela="catalogo" onclick="mostrarTela('mecanica','catalogo')">🧾 Tabela de preços</button>
-      <button data-tela="novo-servico" onclick="mostrarTela('mecanica','novo-servico')">➕ Registrar</button>
-      <button data-tela="servicos" onclick="mostrarTela('mecanica','servicos')">✅ Histórico</button>
-      <button data-tela="financeiro" onclick="mostrarTela('mecanica','financeiro')">💰 Financeiro</button>
-      <button data-tela="minha-oficina" onclick="mostrarTela('mecanica','minha-oficina')">🏪 Oficina</button>
-      <button data-tela="backup" onclick="mostrarTela('mecanica','backup')">☁️ Backup</button>
-    </nav>
-    <main>
-      <div id="mecanica-agenda" class="screen active"></div>
-      <div id="mecanica-novo-agendamento" class="screen"></div>
-      <div id="mecanica-catalogo" class="screen"></div>
-      <div id="mecanica-novo-servico" class="screen"></div>
-      <div id="mecanica-servicos" class="screen"></div>
-      <div id="mecanica-financeiro" class="screen"></div>
-      <div id="mecanica-minha-oficina" class="screen"></div>
-      <div id="mecanica-backup" class="screen"></div>
-    </main>
-    <div class="app-credit">Desenvolvido por <strong>Fernando Copatti</strong></div>
-  </div>
+  </header>
 
-  <!-- ========== APP ADMIN ========== -->
-  <div id="app-admin" class="app">
-    <div class="topbar">
-      <div class="topbar-brand"><div class="icon"><svg class="brand-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <defs>
-    <linearGradient id="acBlue" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#3B82F6"/>
-      <stop offset="100%" stop-color="#2563EB"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="14" fill="#0F172A"/>
-  <circle cx="32" cy="32" r="22" fill="none" stroke="url(#acBlue)" stroke-width="2.5"/>
-  <!-- car simplified -->
-  <path fill="#E5E7EB" d="M14 36c0-1.2.6-2.3 1.6-3l3.2-2.2c.7-.5 1.5-.7 2.3-.7h21.8c.8 0 1.6.3 2.2.8l3.5 2.4c.9.6 1.4 1.6 1.4 2.7v3.2c0 1.3-1 2.4-2.3 2.4h-2.1c-.3 1.9-2 3.3-4 3.3s-3.7-1.4-4-3.3H26.4c-.3 1.9-2 3.3-4 3.3s-3.7-1.4-4-3.3h-1.1C15.9 41.6 14 40 14 38V36z"/>
-  <path fill="#94A3B8" d="M22 31.2l2.4-3.6c.4-.6 1-.9 1.7-.9h12.2c.7 0 1.3.3 1.7.9l2.2 3.6H22z"/>
-  <circle cx="22.4" cy="40.5" r="2.4" fill="#0F172A"/>
-  <circle cx="41.6" cy="40.5" r="2.4" fill="#0F172A"/>
-  <!-- gear -->
-  <g transform="translate(40,18)">
-    <circle cx="8" cy="8" r="7.2" fill="#CBD5E1"/>
-    <circle cx="8" cy="8" r="3.6" fill="#0F172A"/>
-    <g fill="#CBD5E1">
-      <rect x="6.5" y="-0.5" width="3" height="3.2" rx="0.6"/>
-      <rect x="6.5" y="13.3" width="3" height="3.2" rx="0.6"/>
-      <rect x="-0.5" y="6.5" width="3.2" height="3" rx="0.6"/>
-      <rect x="13.3" y="6.5" width="3.2" height="3" rx="0.6"/>
-    </g>
-    <!-- red check -->
-    <path d="M4.8 8.2l1.8 1.8 4.2-4.4" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-</svg></div> <span class="brand-name">Auto<span>Care</span></span></div>
-      <div class="topbar-right">
-        <button type="button" class="btn-bell" id="bell-admin" onclick="abrirPainelNovidades()" title="Novidades e tutorial">
-          🔔<span class="bell-dot" id="bell-dot-admin">0</span>
-        </button>
-        <span class="user-chip" id="admin-user-name"></span>
-        <span class="badge badge-admin">⚙️ Administrador</span>
-        <button class="btn btn-sm btn-outline" onclick="sair()">Sair</button>
-      </div>
-    </div>
-    <nav class="nav" id="nav-admin">
-      <button class="active" data-tela="oficinas" onclick="mostrarTela('admin','oficinas')">🏢 Oficinas</button>
-      <button data-tela="resumo" onclick="mostrarTela('admin','resumo')">📊 Resumo</button>
-      <button data-tela="config" onclick="mostrarTela('admin','config')">⚙️ Configurações</button>
-    </nav>
-    <main>
-      <div id="admin-oficinas" class="screen active"></div>
-      <div id="admin-resumo" class="screen"></div>
-      <div id="admin-config" class="screen"></div>
-    </main>
-    <div class="app-credit">Desenvolvido por <strong>Fernando Copatti</strong></div>
-  </div>
+  <main>
 
-  <!-- MODAL VEÍCULO -->
-  <div id="modal-veiculo" class="modal-bg" onclick="if(event.target===this)fecharModal('modal-veiculo')">
+    <section class="view active" id="view-painel">
+      <section class="block">
+        <h2>Próximas manutenções</h2>
+        <div id="painel-alerts"></div>
+      </section>
+      <section class="block">
+        <h2>Consumo</h2>
+        <div class="stats-grid">
+          <div class="stat"><div class="label">último km/l</div><div class="val num" id="stat-last-consumo">—</div></div>
+          <div class="stat"><div class="label">média (5 últimos)</div><div class="val num" id="stat-avg-consumo">—</div></div>
+        </div>
+      </section>
+      <section class="block">
+        <h2>Gasto com manutenção</h2>
+        <div class="stats-grid">
+          <div class="stat"><div class="label">últimos 12 meses</div><div class="val num" id="stat-cost-year">—</div></div>
+          <div class="stat"><div class="label">total registrado</div><div class="val num" id="stat-cost-total">—</div></div>
+        </div>
+      </section>
+    </section>
+
+    <section class="view" id="view-veiculo">
+      <section class="block">
+        <h2>Dados do veículo</h2>
+        <div class="card">
+          <label>Marca</label>
+          <input id="v-marca" placeholder="ex: Volkswagen">
+          <label>Modelo</label>
+          <input id="v-modelo" placeholder="ex: Polo">
+          <div class="two-col">
+            <div><label>Ano</label><input id="v-ano" type="number" inputmode="numeric" placeholder="2020"></div>
+            <div><label>Placa (opcional)</label><input id="v-placa" placeholder="ABC1D23"></div>
+          </div>
+          <label>Km atual</label>
+          <input id="v-km" type="number" inputmode="numeric" placeholder="0">
+          <button class="btn primary block" style="margin-top:14px" id="btn-save-vehicle">salvar veículo</button>
+          <div class="err" id="v-err">preencha marca, modelo, ano e km atual</div>
+          <button class="btn ghost block" style="margin-top:10px" id="btn-suggest-revisions">sugerir plano de manutenção (IA)</button>
+          <div class="faint" style="margin-top:6px">estimativa geral para o tipo de veículo — não é o manual oficial deste modelo, confira antes de confiar</div>
+          <div id="suggest-status" class="ocr-status" style="margin-top:8px"></div>
+          <div id="suggest-box"></div>
+        </div>
+      </section>
+    </section>
+
+    <section class="view" id="view-manutencoes">
+      <section class="block">
+        <div class="row"><h2 style="margin:0">Histórico</h2><button class="btn primary small" id="btn-new-manutencao">+ registrar</button></div>
+        <div id="lista-manutencoes"></div>
+      </section>
+    </section>
+
+    <section class="view" id="view-abastecimentos">
+      <section class="block">
+        <div class="row"><h2 style="margin:0">Abastecimentos</h2><button class="btn primary small" id="btn-new-abastecimento">+ registrar</button></div>
+        <div id="lista-abastecimentos"></div>
+      </section>
+    </section>
+
+  </main>
+
+  <nav class="tabbar">
+    <button data-view="painel" class="active">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-4"/></svg>
+      painel
+    </button>
+    <button data-view="veiculo">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 16l1.5-5A2 2 0 0 1 7.4 9.5h9.2A2 2 0 0 1 18.5 11L20 16"/><rect x="3" y="16" width="18" height="4" rx="1"/><circle cx="7.5" cy="20" r="1.2"/><circle cx="16.5" cy="20" r="1.2"/></svg>
+      veículo
+    </button>
+    <button data-view="manutencoes">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14.7 6.3a4 4 0 0 1-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 1 5.4-5.4l-2.3 2.3-2-2z"/></svg>
+      manutenções
+    </button>
+    <button data-view="abastecimentos">
+      <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 20V6a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v14"/><path d="M4 20h11"/><path d="M14 9h2.5l2 2.5V17a1 1 0 0 1-1 1h-.5"/><circle cx="16.5" cy="18.5" r="1.3"/></svg>
+      abastec.
+    </button>
+  </nav>
+
+  <div class="modal-overlay" id="overlay-manutencao">
     <div class="modal">
-      <h2 id="modal-veiculo-titulo">Cadastrar Veículo</h2>
-      <input type="hidden" id="v-id" value="" />
-      <div class="form-group">
-        <label>Marca</label>
-        <select id="v-marca">
-          <option value="">Selecione a marca</option>
-          <option>Volkswagen</option><option>Fiat</option><option>Chevrolet</option>
-          <option>Hyundai</option><option>Toyota</option><option>Honda</option>
-          <option>Renault</option><option>Jeep</option><option>Ford</option>
-          <option>Nissan</option><option>Peugeot</option><option>Citroën</option>
-          <option>Mercedes-Benz</option><option>BMW</option><option>Audi</option>
-          <option>Opel</option><option>Gurgel</option><option>Puma</option>
-          <option>Willys</option><option>Simca</option><option>Outro</option>
-        </select>
+      <div class="modal-head"><h3>Registrar manutenção</h3><button data-close>&times;</button></div>
+      <label>Tipo</label>
+      <input id="m-tipo" list="tipos-manutencao" placeholder="ex: troca de óleo">
+      <datalist id="tipos-manutencao">
+        <option value="Troca de óleo"><option value="Filtro de óleo"><option value="Filtro de ar">
+        <option value="Filtro de combustível"><option value="Pastilhas de freio"><option value="Discos de freio">
+        <option value="Correia dentada"><option value="Velas de ignição"><option value="Bateria">
+        <option value="Pneus"><option value="Alinhamento e balanceamento"><option value="Fluido de freio">
+        <option value="Arrefecimento">
+      </datalist>
+      <div class="two-col">
+        <div><label>Data</label><input id="m-data" type="date"></div>
+        <div><label>Km</label><input id="m-km" type="number" inputmode="numeric"></div>
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>Modelo *</label>
-          <input type="text" id="v-modelo" placeholder="Ex: Compass" />
-        </div>
-        <div class="form-group">
-          <label>Ano *</label>
-          <input type="number" id="v-ano" placeholder="Ex: 2020" min="1950" max="2027" />
-        </div>
+      <div class="two-col">
+        <div><label>Custo (R$)</label><input id="m-custo" type="number" inputmode="decimal" step="0.01"></div>
+        <div><label>Oficina</label><input id="m-oficina" placeholder="opcional"></div>
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>Versão</label>
-          <input type="text" id="v-versao" placeholder="Ex: Longitude 4x4" />
-        </div>
-        <div class="form-group">
-          <label>Motor</label>
-          <input type="text" id="v-motor" placeholder="Ex: 2.0 Flex / 1.3 T270" />
-        </div>
+      <label>Observações</label>
+      <textarea id="m-obs" placeholder="opcional"></textarea>
+      <label>Próxima troca (opcional)</label>
+      <div class="two-col">
+        <div><input id="m-prox-km" type="number" inputmode="numeric" placeholder="km"></div>
+        <div><input id="m-prox-data" type="date"></div>
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>Combustível</label>
-          <select id="v-combustivel">
-            <option value="">Selecione</option>
-            <option>Flex</option>
-            <option>Gasolina</option>
-            <option>Etanol</option>
-            <option>Diesel</option>
-            <option>GNV</option>
-            <option>Híbrido</option>
-            <option>Elétrico</option>
-            <option>Outro</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Cor do veículo</label>
-          <select id="v-cor">
-            <option value="">Selecione</option>
-            <option>Branco</option>
-            <option>Preto</option>
-            <option>Prata</option>
-            <option>Cinza</option>
-            <option>Vermelho</option>
-            <option>Azul</option>
-            <option>Verde</option>
-            <option>Amarelo</option>
-            <option>Laranja</option>
-            <option>Marrom</option>
-            <option>Bege</option>
-            <option>Dourado</option>
-            <option>Bordô</option>
-            <option>Outra</option>
-          </select>
-        </div>
+      <label>Foto do item trocado (opcional)</label>
+      <div class="photo-input" id="m-photo-wrap">
+        <span id="m-photo-label">toque para adicionar foto</span>
+        <input type="file" accept="image/*" id="m-photo-file">
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>Placa *</label>
-          <input type="text" id="v-placa" placeholder="ABC1D23" maxlength="8" />
-        </div>
-        <div class="form-group">
-          <label>Km atual *</label>
-          <input type="number" id="v-km" placeholder="Ex: 45000" min="0" />
-        </div>
-      </div>
-      <div class="form-group">
-        <label>Capacidade do tanque (litros)</label>
-        <input type="number" id="v-tanque" step="0.1" min="20" max="150" placeholder="Ex: 60" />
-        <p style="font-size:12px;color:var(--muted);margin-top:6px">Usada para estimar autonomia (média × tanque). Compass costuma ser 60 L.</p>
-      </div>
-      <div class="form-group">
-        <label>Média de consumo (km/L)</label>
-        <select id="v-modo-media">
-          <option value="somente_cheio">Só tanque cheio (mais preciso)</option>
-          <option value="parcial">Incluir parciais (estimativa a cada abastecimento)</option>
-        </select>
-        <p style="font-size:12px;color:var(--muted);margin-top:6px">
-          <strong>Só tanque cheio:</strong> média confiável entre dois enchimentos (soma os parciais no meio).<br>
-          <strong>Incluir parciais:</strong> mostra média em todo lançamento (útil se você quase nunca completa o tanque).
-        </p>
-      </div>
-      <div class="form-group">
-        <label>Foto do veículo (miniatura)</label>
-        <div class="photo-area" style="padding:12px" onclick="document.getElementById('v-foto').click()">
-          <div id="v-foto-preview" style="min-height:60px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px">📷 Toque para enviar foto</div>
-          <input type="file" id="v-foto" accept="image/*" style="display:none" onchange="previewFotoVeiculo(this)" />
-        </div>
-        <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-          <button type="button" class="btn btn-outline btn-sm" onclick="buscarImagemModeloVeiculo()">🔍 Buscar imagem do modelo</button>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="limparFotoVeiculo()">Remover foto</button>
-        </div>
-        <p style="font-size:12px;color:var(--muted);margin-top:6px">Busca automática na Wikipedia/Wikimedia. Se não achar, abre o Google Imagens para você escolher.</p>
-      </div>
-      <div class="form-group">
-        <button type="button" class="btn btn-outline btn-block" onclick="buscarDadosVeiculo()" style="border-style:dashed">
-          🔍 Buscar dados do modelo na internet
-        </button>
-        <p style="font-size:12px;color:var(--muted);margin-top:8px;text-align:center">
-          Manual, intervalos de manutenção e fichas técnicas
-        </p>
-      </div>
-      <div class="modal-actions">
-        <button class="btn btn-outline btn-block" onclick="fecharModal('modal-veiculo')">Cancelar</button>
-        <button class="btn btn-primary btn-block" onclick="salvarVeiculo()">Salvar</button>
-      </div>
+      <div class="err" id="m-err">informe ao menos o tipo, a data e o km</div>
+      <button class="btn primary block" style="margin-top:16px" id="btn-save-manutencao">salvar</button>
     </div>
   </div>
 
-  <!-- MODAL REGISTRAR PREVENTIVA FEITA -->
-  <div id="modal-preventiva" class="modal-bg" onclick="if(event.target===this)fecharModal('modal-preventiva')">
+  <div class="modal-overlay" id="overlay-abastecimento">
     <div class="modal">
-      <h2 id="pf-titulo">Lançar manutenção</h2>
-      <p id="pf-subtitulo" style="font-size:13px;color:var(--text-secondary);margin:-8px 0 16px">
-        Preencha os dados do serviço realizado. O plano será atualizado.
-      </p>
-      <input type="hidden" id="pf-edit-id" value="" />
-      <div class="form-group">
-        <label>Veículo *</label>
-        <select id="pf-veiculo" onchange="atualizarOpcoesPreventiva()"></select>
+      <div class="modal-head"><h3>Registrar abastecimento</h3><button data-close>&times;</button></div>
+      <label>Data</label>
+      <input id="a-data" type="date">
+      <div class="two-col">
+        <div><label>Km inicial</label><input id="a-km-inicial" type="number" inputmode="numeric"></div>
+        <div><label>Km final</label><input id="a-km-final" type="number" inputmode="numeric"></div>
       </div>
-      <div class="form-group">
-        <label>Serviço / item do plano *</label>
-        <select id="pf-item" onchange="onPfItemChange()"></select>
+      <label>Foto do odômetro (opcional — tenta ler o km final automaticamente)</label>
+      <div class="photo-input" id="a-photo-wrap">
+        <span id="a-photo-label">toque para adicionar foto</span>
+        <input type="file" accept="image/*" id="a-photo-file">
       </div>
-      <div class="form-group" id="pf-outro-wrap" style="display:none">
-        <label>Nome do serviço *</label>
-        <input type="text" id="pf-outro" placeholder="Ex: Alinhamento e balanceamento" />
+      <div class="ocr-status" id="a-ocr-status">lendo o odômetro…</div>
+      <div class="two-col">
+        <div><label>Litros</label><input id="a-litros" type="number" inputmode="decimal" step="0.01"></div>
+        <div><label>Valor total (R$)</label><input id="a-valor" type="number" inputmode="decimal" step="0.01"></div>
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>Km em que foi feita *</label>
-          <input type="number" id="pf-km" min="0" placeholder="Ex: 72000" />
-        </div>
-        <div class="form-group">
-          <label>Data *</label>
-          <input type="date" id="pf-data" />
-        </div>
-      </div>
-      <div class="form-group">
-        <label>Valor pago (R$) — opcional</label>
-        <input type="number" id="pf-valor" min="0" step="0.01" placeholder="0,00" />
-        <p style="font-size:12px;color:var(--muted);margin-top:4px">Se informado, entra em Custos do veículo.</p>
-      </div>
-      <div class="form-group">
-        <label>Observações</label>
-        <textarea id="pf-obs" rows="2" placeholder="Oficina, nota fiscal, detalhes…"></textarea>
-      </div>
-      <div class="form-group">
-        <label>Fotos (opcional)</label>
-        <div class="photo-area" id="pf-preview" style="cursor:default">📷 Nenhuma foto ainda</div>
-        <input type="file" id="pf-fotos-galeria" accept="image/*" multiple style="display:none" onchange="previewFotosPreventiva(this)" />
-        <input type="file" id="pf-fotos-camera" accept="image/*" capture="environment" style="display:none" onchange="previewFotosPreventiva(this)" />
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('pf-fotos-galeria').click()">🖼️ Galeria</button>
-          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('pf-fotos-camera').click()">📷 Câmera</button>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="limparFotosPreventiva()">Remover fotos</button>
-        </div>
-      </div>
-      <div class="form-group">
-        <label>NF-e / documento (opcional)</label>
-        <div class="photo-area" id="pf-nfe-preview" style="cursor:default;min-height:48px;padding:12px;font-size:13px;color:var(--muted)">📄 Nenhum arquivo ainda</div>
-        <input type="file" id="pf-nfe-file" accept="image/*,application/pdf,.pdf" style="display:none" onchange="previewNfePreventiva(this)" />
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-          <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('pf-nfe-file').click()">📎 Anexar NF-e (PDF ou imagem)</button>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="limparNfePreventiva()">Remover anexo</button>
-        </div>
-        <p style="font-size:12px;color:var(--muted);margin-top:6px">PDF ou foto da nota. Limite ~2,5 MB para não sobrecarregar o backup.</p>
-      </div>
-      <p id="pf-dica" style="font-size:12px;color:var(--muted);margin:0 0 12px"></p>
-      <div class="modal-actions">
-        <button class="btn btn-outline btn-block" onclick="fecharModal('modal-preventiva')">Cancelar</button>
-        <button class="btn btn-primary btn-block" onclick="confirmarPreventivaFeita()">Salvar lançamento</button>
-      </div>
+      <div class="err" id="a-err">informe km inicial, km final, litros e valor válidos (km final maior que o inicial)</div>
+      <button class="btn primary block" style="margin-top:16px" id="btn-save-abastecimento">salvar</button>
     </div>
   </div>
 
-  <!-- MODAL OFICINA (admin ou auto-cadastro) -->
-  <div id="modal-oficina" class="modal-bg" onclick="if(event.target===this)fecharModal('modal-oficina')">
-    <div class="modal">
-      <h2 id="modal-oficina-titulo">Cadastrar Oficina</h2>
-      <p id="modal-oficina-hint" style="font-size:13px;color:var(--text-secondary);margin:-12px 0 16px;display:none">
-        Preencha os dados da oficina. O cadastro fica <strong>pendente</strong> até o administrador do app aprovar.
-      </p>
-      <input type="hidden" id="o-id" value="" />
-      <input type="hidden" id="o-mode" value="admin" />
-      <div class="form-group">
-        <label>Tipo *</label>
-        <select id="o-tipo">
-          <option value="mecanica">🔧 Oficina / Mecânica</option>
-          <option value="lavagem">🫧 Lavagem de carro</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Nome fantasia *</label>
-        <input type="text" id="o-nome" placeholder="Ex: Oficina Central ou Lava Rápido" />
-      </div>
-      <div class="form-group">
-        <label>Razão social</label>
-        <input type="text" id="o-razao" placeholder="Ex: Central Serviços Automotivos LTDA" />
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>CNPJ / Documento</label>
-          <input type="text" id="o-cnpj" placeholder="00.000.000/0001-00" />
-        </div>
-        <div class="form-group">
-          <label>E-mail</label>
-          <input type="email" id="o-email" placeholder="contato@oficina.com" />
-        </div>
-      </div>
-      <div class="form-group">
-        <label>Responsável *</label>
-        <input type="text" id="o-contato" placeholder="Ex: João Silva" />
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>Telefone *</label>
-          <input type="text" id="o-telefone" placeholder="(11) 99999-0000" />
-        </div>
-        <div class="form-group" id="o-nota-wrap">
-          <label>Nota (0–5)</label>
-          <input type="number" id="o-nota" min="0" max="5" step="0.1" placeholder="4.8" />
-        </div>
-      </div>
-      <div class="form-group">
-        <label>Endereço completo *</label>
-        <input type="text" id="o-endereco" placeholder="Rua, número, bairro" />
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>Cidade</label>
-          <input type="text" id="o-cidade" placeholder="São Paulo" />
-        </div>
-        <div class="form-group">
-          <label>UF</label>
-          <input type="text" id="o-uf" placeholder="SP" maxlength="2" />
-        </div>
-      </div>
-      <div class="form-group">
-        <label>Especialidades</label>
-        <input type="text" id="o-especialidades" placeholder="Ex: Motor, freios, suspensão" />
-      </div>
-      <div class="form-group">
-        <label>Logo / imagem de identificação</label>
-        <div class="photo-area" style="padding:16px" onclick="document.getElementById('o-logo').click()">
-          <div id="o-logo-preview">📷 Toque para importar logo</div>
-          <input type="file" id="o-logo" accept="image/*" style="display:none" onchange="previewLogoOficina(this)" />
-        </div>
-        <button type="button" class="btn btn-ghost btn-sm" style="margin-top:6px" onclick="limparLogoOficina()">Remover logo</button>
-      </div>
-      <div class="form-group">
-        <label>Cor de identificação (paleta)</label>
-        <div id="o-paleta-grid" style="display:flex;flex-wrap:wrap;gap:8px"></div>
-        <input type="hidden" id="o-cor" value="azul" />
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label>Latitude (opcional)</label>
-          <input type="number" id="o-lat" step="any" placeholder="-23.55" />
-        </div>
-        <div class="form-group">
-          <label>Longitude (opcional)</label>
-          <input type="number" id="o-lng" step="any" placeholder="-46.63" />
-        </div>
-      </div>
-      <p style="font-size:11px;color:var(--muted);margin-bottom:12px">
-        Latitude/longitude melhoram o ordenamento por proximidade. Use o mapa ou deixe em branco.
-      </p>
-      <div class="modal-actions">
-        <button class="btn btn-outline btn-block" onclick="fecharModal('modal-oficina')">Cancelar</button>
-        <button class="btn btn-primary btn-block" id="o-btn-salvar" onclick="salvarOficina()">Salvar</button>
-      </div>
-    </div>
-  </div>
+</div>
 
-  <div id="toast" class="toast"></div>
+<script>
+const store = {
+  async get(key){ try{ const r = await window.storage.get(key,false); return r? JSON.parse(r.value): null; }catch(e){ return null; } },
+  async set(key,val){ try{ await window.storage.set(key, JSON.stringify(val), false); }catch(e){ console.error('storage error',e); } }
+};
 
-  <script src="js/app.js"></script>
+let vehicle = null;
+let manutencoes = [];
+let abastecimentos = [];
+let pendingPhoto = { manutencao:null, abastecimento:null };
 
-  <!-- NOVIDADES -->
-  <div id="modal-novidades" class="modal-bg" onclick="if(event.target===this)fecharModal('modal-novidades')">
-    <div class="modal" style="max-width:440px">
-      <h2>🔔 Novidades do AutoCare</h2>
-      <p style="font-size:13px;color:var(--text-secondary);margin:-8px 0 12px">Atualizações e correções recentes</p>
-      <div id="lista-novidades" style="max-height:50vh;overflow:auto;margin-bottom:12px"></div>
-      <div class="modal-actions" style="flex-direction:column;gap:8px">
-        <button class="btn btn-primary btn-block" onclick="marcarNovidadesLidas();fecharModal('modal-novidades')">Entendi</button>
-        <button class="btn btn-outline btn-block" onclick="fecharModal('modal-novidades');iniciarTutorial()">▶️ Ver tutorial</button>
+function fmtMoney(n){ if(n===null||n===undefined||isNaN(n)) return '—'; return 'R$ ' + Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtKm(n){ if(n===null||n===undefined||isNaN(n)) return '—'; return Number(n).toLocaleString('pt-BR') + ' km'; }
+function fmtDate(iso){ if(!iso) return '—'; const [y,m,d]=iso.split('-'); return d+'/'+m+'/'+y; }
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+
+function compressImage(file, maxW){
+  return new Promise((resolve,reject)=>{
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxW/img.width);
+        const w = Math.round(img.width*scale), h = Math.round(img.height*scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        canvas.getContext('2d').drawImage(img,0,0,w,h);
+        resolve(canvas.toDataURL('image/jpeg',0.6));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function readOdometerFromPhoto(dataUrl){
+  const base64 = dataUrl.split(',')[1];
+  const res = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      model:'claude-sonnet-4-6',
+      max_tokens:20,
+      messages:[{role:'user',content:[
+        {type:'image',source:{type:'base64',media_type:'image/jpeg',data:base64}},
+        {type:'text',text:'Leia o valor numérico mostrado no odômetro (painel de quilometragem) desta foto. Responda apenas com o número inteiro de quilômetros, sem texto, sem pontuação, sem unidade. Se não conseguir ler com confiança, responda apenas com NAO.'}
+      ]}]
+    })
+  });
+  const data = await res.json();
+  const txt = (data.content||[]).map(c=>c.text||'').join('').trim();
+  const n = parseInt(txt.replace(/\D/g,''),10);
+  if(!txt || txt.toUpperCase().includes('NAO') || isNaN(n)) return null;
+  return n;
+}
+
+function renderVehicle(){
+  if(!vehicle){
+    document.getElementById('vehicle-subtitle').textContent = 'nenhum veículo cadastrado';
+    document.getElementById('hero-km').textContent = '—';
+    return;
+  }
+  document.getElementById('vehicle-subtitle').textContent = `${vehicle.marca} ${vehicle.modelo} · ${vehicle.ano}`;
+  document.getElementById('hero-km').textContent = Number(vehicle.km).toLocaleString('pt-BR');
+  document.getElementById('v-marca').value = vehicle.marca||'';
+  document.getElementById('v-modelo').value = vehicle.modelo||'';
+  document.getElementById('v-ano').value = vehicle.ano||'';
+  document.getElementById('v-placa').value = vehicle.placa||'';
+  document.getElementById('v-km').value = vehicle.km||'';
+}
+
+function diasEntre(iso){
+  const d1 = new Date(iso+'T00:00:00'); const d2 = new Date(todayISO()+'T00:00:00');
+  return Math.round((d1-d2)/86400000);
+}
+
+function computeAlerts(){
+  if(!vehicle) return [];
+  const kmAtual = Number(vehicle.km)||0;
+  const alerts = manutencoes.filter(m=>m.proxKm || m.proxData).map(m=>{
+    let status='ok', detail=[];
+    if(m.proxKm){
+      const restam = m.proxKm - kmAtual;
+      detail.push(restam<=0 ? `${Math.abs(restam).toLocaleString('pt-BR')} km atrasado` : `faltam ${restam.toLocaleString('pt-BR')} km`);
+      if(restam<=0) status='overdue'; else if(restam<=1000 && status!=='overdue') status='soon';
+    }
+    if(m.proxData){
+      const dias = diasEntre(m.proxData);
+      detail.push(dias<=0 ? `${Math.abs(dias)}d atrasado` : `em ${dias}d`);
+      if(dias<=0) status='overdue'; else if(dias<=30 && status!=='overdue') status='soon';
+    }
+    return { tipo:m.tipo, detail: detail.join(' · '), status, sortKey: (m.proxKm? m.proxKm-kmAtual : diasEntre(m.proxData)*40) };
+  });
+  alerts.sort((a,b)=>{
+    const rank = s => s==='overdue'?0:(s==='soon'?1:2);
+    if(rank(a.status)!==rank(b.status)) return rank(a.status)-rank(b.status);
+    return a.sortKey-b.sortKey;
+  });
+  return alerts;
+}
+
+function renderPainel(){
+  const box = document.getElementById('painel-alerts');
+  const alerts = computeAlerts();
+  if(!vehicle){
+    box.innerHTML = '<div class="empty">cadastre seu veículo na aba "veículo" para começar</div>';
+  } else if(alerts.length===0){
+    box.innerHTML = '<div class="empty">nenhuma manutenção com próxima troca definida ainda</div>';
+  } else {
+    box.innerHTML = alerts.slice(0,6).map(a=>`
+      <div class="card tight row">
+        <div><div style="font-weight:600;font-size:14px">${a.tipo}</div><div class="faint">${a.detail}</div></div>
+        <span class="chip ${a.status}">${a.status==='overdue'?'atrasado':a.status==='soon'?'em breve':'ok'}</span>
+      </div>`).join('');
+  }
+
+  const abOrdenados = [...abastecimentos].sort((x,y)=> new Date(y.data)-new Date(x.data));
+  function consumo(a){ const d = a.kmFinal-a.kmInicial; return d>0 && a.litros>0 ? d/a.litros : null; }
+  document.getElementById('stat-last-consumo').textContent = abOrdenados[0] ? consumo(abOrdenados[0]).toFixed(1)+' km/l' : '—';
+  const ultimos5 = abOrdenados.slice(0,5).map(consumo).filter(c=>c!==null);
+  document.getElementById('stat-avg-consumo').textContent = ultimos5.length ? (ultimos5.reduce((s,c)=>s+c,0)/ultimos5.length).toFixed(1)+' km/l' : '—';
+
+  const now = new Date();
+  const yearAgo = new Date(now.getFullYear()-1, now.getMonth(), now.getDate());
+  const totalAno = manutencoes.filter(m=>new Date(m.data)>=yearAgo).reduce((s,m)=>s+(Number(m.custo)||0),0);
+  const totalGeral = manutencoes.reduce((s,m)=>s+(Number(m.custo)||0),0);
+  document.getElementById('stat-cost-year').textContent = fmtMoney(totalAno);
+  document.getElementById('stat-cost-total').textContent = fmtMoney(totalGeral);
+}
+
+function renderManutencoes(){
+  const box = document.getElementById('lista-manutencoes');
+  if(manutencoes.length===0){ box.innerHTML = '<div class="empty">nenhuma manutenção registrada ainda</div>'; return; }
+  const ordenados = [...manutencoes].sort((a,b)=> new Date(b.data)-new Date(a.data));
+  box.innerHTML = ordenados.map(m=>`
+    <div class="card list-item">
+      ${m.foto? `<img class="item-photo" src="${m.foto}">` : ''}
+      <div class="grow">
+        <div class="ttl">${m.tipo}</div>
+        <div class="meta">${fmtDate(m.data)} · ${fmtKm(m.km)}${m.oficina? ' · '+m.oficina:''}</div>
+        ${m.obs? `<div class="faint" style="margin-top:2px">${m.obs}</div>`:''}
       </div>
-    </div>
-  </div>
+      <div class="cost">${m.custo? fmtMoney(m.custo): ''}</div>
+    </div>`).join('');
+}
 
-  <!-- TUTORIAL -->
-  <div id="modal-tutorial" class="modal-bg" onclick="if(event.target===this)fecharModal('modal-tutorial')">
-    <div class="modal" style="max-width:400px">
-      <div id="tutorial-steps"></div>
-      <div class="tutorial-dots" id="tutorial-dots"></div>
-      <div class="modal-actions" style="display:flex;gap:8px">
-        <button class="btn btn-outline" style="flex:1" onclick="tutorialAnterior()" id="tut-prev">Voltar</button>
-        <button class="btn btn-primary" style="flex:1" onclick="tutorialProximo()" id="tut-next">Próximo</button>
+function renderAbastecimentos(){
+  const box = document.getElementById('lista-abastecimentos');
+  if(abastecimentos.length===0){ box.innerHTML = '<div class="empty">nenhum abastecimento registrado ainda</div>'; return; }
+  const ordenados = [...abastecimentos].sort((a,b)=> new Date(b.data)-new Date(a.data));
+  box.innerHTML = ordenados.map(a=>{
+    const d = a.kmFinal-a.kmInicial;
+    const kml = d>0 && a.litros>0 ? (d/a.litros).toFixed(1) : null;
+    return `<div class="card list-item">
+      <div class="grow">
+        <div class="ttl">${fmtKm(a.kmInicial)} → ${fmtKm(a.kmFinal)}</div>
+        <div class="meta">${fmtDate(a.data)} · ${a.litros}L${kml? ' · '+kml+' km/l':''}</div>
       </div>
-    </div>
-  </div>
+      <div class="cost">${fmtMoney(a.valor)}</div>
+    </div>`;
+  }).join('');
+}
 
-  <div id="modal-foto-bg" onclick="fecharFotoAmpliada()">
-    <img id="modal-foto-img" alt="Foto da manutenção" />
-  </div>
+function renderAll(){ renderVehicle(); renderPainel(); renderManutencoes(); renderAbastecimentos(); }
+
+document.querySelectorAll('.tabbar button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tabbar button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+  });
+});
+
+document.getElementById('btn-edit-km').addEventListener('click', ()=>{
+  document.querySelectorAll('.tabbar button').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelector('[data-view=veiculo]').classList.add('active');
+  document.getElementById('view-veiculo').classList.add('active');
+  document.getElementById('v-km').focus();
+});
+
+async function fetchSuggestedPlan(marca, modelo, ano){
+  const res = await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({
+      model:'claude-sonnet-4-6',
+      max_tokens:700,
+      messages:[{role:'user',content:
+        `Liste itens típicos de manutenção preventiva para um ${marca} ${modelo} ${ano}, com base em conhecimento geral do mercado brasileiro (não é o manual oficial deste veículo específico). `+
+        `Responda APENAS com um array JSON, sem markdown, sem texto antes ou depois, no formato: `+
+        `[{"item":"Troca de óleo do motor","km":10000,"meses":12}, ...]. `+
+        `Inclua de 6 a 10 itens comuns (óleo e filtro de óleo, filtro de ar, filtro de combustível, velas de ignição, pastilhas de freio, fluido de freio, correia dentada ou corrente, bateria, arrefecimento, alinhamento e balanceamento — ajuste ao que fizer sentido para o modelo). Use intervalos plausíveis em km e em meses (meses pode ser null se não fizer sentido).`
+      }]
+    })
+  });
+  const data = await res.json();
+  let txt = (data.content||[]).map(c=>c.text||'').join('').trim();
+  txt = txt.replace(/^```json/i,'').replace(/^```/,'').replace(/```$/,'').trim();
+  return JSON.parse(txt);
+}
+
+document.getElementById('btn-suggest-revisions').addEventListener('click', async ()=>{
+  const marca = document.getElementById('v-marca').value.trim();
+  const modelo = document.getElementById('v-modelo').value.trim();
+  const ano = document.getElementById('v-ano').value;
+  const status = document.getElementById('suggest-status');
+  const box = document.getElementById('suggest-box');
+  if(!marca || !modelo || !ano){ status.textContent='preencha marca, modelo e ano antes de pedir sugestões'; status.classList.add('show'); return; }
+  status.textContent = 'buscando sugestões…'; status.classList.add('show');
+  box.innerHTML = '';
+  try{
+    const plano = await fetchSuggestedPlan(marca, modelo, ano);
+    status.textContent = 'estimativa geral — confira os intervalos no manual do seu veículo antes de confiar';
+    box.innerHTML = `
+      ${plano.map((p,i)=>`
+        <label class="row" style="margin-top:8px;cursor:pointer">
+          <span style="display:flex;align-items:center;gap:8px">
+            <input type="checkbox" checked data-idx="${i}" class="suggest-check" style="width:auto">
+            <span>${p.item}<br><span class="faint">a cada ${p.km? p.km.toLocaleString('pt-BR')+' km':''}${p.km&&p.meses? ' ou ':''}${p.meses? p.meses+' meses':''}</span></span>
+          </span>
+        </label>`).join('')}
+      <button class="btn primary block" style="margin-top:12px" id="btn-apply-suggestions">adicionar selecionados como metas</button>
+    `;
+    document.getElementById('btn-apply-suggestions').addEventListener('click', async ()=>{
+      const checks = document.querySelectorAll('.suggest-check:checked');
+      const kmBase = Number(document.getElementById('v-km').value)||0;
+      const hoje = todayISO();
+      checks.forEach(ch=>{
+        const p = plano[Number(ch.dataset.idx)];
+        let proxData = null;
+        if(p.meses){ const d = new Date(); d.setMonth(d.getMonth()+p.meses); proxData = d.toISOString().slice(0,10); }
+        manutencoes.push({
+          id: uid(), tipo: p.item, data: hoje, km: kmBase, custo: null, oficina: '',
+          obs: 'meta sugerida automaticamente (estimativa geral) — confirme o intervalo no manual do veículo',
+          proxKm: p.km? kmBase + p.km : null, proxData, foto: null
+        });
+      });
+      await store.set('manutencoes', manutencoes);
+      box.innerHTML = ''; status.textContent = 'metas adicionadas ao histórico de manutenções';
+      renderAll();
+    });
+  }catch(e){
+    status.textContent = 'não consegui gerar sugestões agora — tente novamente';
+  }
+});
+
+document.getElementById('btn-save-vehicle').addEventListener('click', async ()=>{
+  const marca = document.getElementById('v-marca').value.trim();
+  const modelo = document.getElementById('v-modelo').value.trim();
+  const ano = document.getElementById('v-ano').value;
+  const km = document.getElementById('v-km').value;
+  const err = document.getElementById('v-err');
+  if(!marca || !modelo || !ano || km===''){ err.classList.add('show'); return; }
+  err.classList.remove('show');
+  vehicle = { marca, modelo, ano:Number(ano), placa: document.getElementById('v-placa').value.trim(), km:Number(km) };
+  await store.set('veiculo', vehicle);
+  renderAll();
+});
+
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('[data-close]').forEach(b=> b.addEventListener('click', e=>{
+  closeModal(e.target.closest('.modal-overlay').id);
+}));
+
+document.getElementById('btn-new-manutencao').addEventListener('click', ()=>{
+  ['m-tipo','m-km','m-custo','m-oficina','m-obs','m-prox-km','m-prox-data'].forEach(id=> document.getElementById(id).value='');
+  document.getElementById('m-data').value = todayISO();
+  document.getElementById('m-err').classList.remove('show');
+  document.getElementById('m-photo-label').textContent = 'toque para adicionar foto';
+  pendingPhoto.manutencao = null;
+  openModal('overlay-manutencao');
+});
+
+document.getElementById('m-photo-file').addEventListener('change', async e=>{
+  const file = e.target.files[0]; if(!file) return;
+  const dataUrl = await compressImage(file, 700);
+  pendingPhoto.manutencao = dataUrl;
+  document.getElementById('m-photo-label').textContent = 'foto adicionada — toque para trocar';
+});
+
+document.getElementById('btn-save-manutencao').addEventListener('click', async ()=>{
+  const tipo = document.getElementById('m-tipo').value.trim();
+  const data = document.getElementById('m-data').value;
+  const km = document.getElementById('m-km').value;
+  const err = document.getElementById('m-err');
+  if(!tipo || !data || km===''){ err.classList.add('show'); return; }
+  err.classList.remove('show');
+  const rec = {
+    id: uid(), tipo, data, km:Number(km),
+    custo: document.getElementById('m-custo').value? Number(document.getElementById('m-custo').value): null,
+    oficina: document.getElementById('m-oficina').value.trim(),
+    obs: document.getElementById('m-obs').value.trim(),
+    proxKm: document.getElementById('m-prox-km').value? Number(document.getElementById('m-prox-km').value): null,
+    proxData: document.getElementById('m-prox-data').value || null,
+    foto: pendingPhoto.manutencao
+  };
+  manutencoes.push(rec);
+  await store.set('manutencoes', manutencoes);
+  closeModal('overlay-manutencao');
+  renderAll();
+});
+
+document.getElementById('btn-new-abastecimento').addEventListener('click', ()=>{
+  document.getElementById('a-data').value = todayISO();
+  const ultimoKm = abastecimentos.length ? Math.max(...abastecimentos.map(a=>a.kmFinal)) : (vehicle? vehicle.km : '');
+  document.getElementById('a-km-inicial').value = ultimoKm;
+  document.getElementById('a-km-final').value = '';
+  document.getElementById('a-litros').value = '';
+  document.getElementById('a-valor').value = '';
+  document.getElementById('a-err').classList.remove('show');
+  document.getElementById('a-ocr-status').classList.remove('show');
+  document.getElementById('a-photo-label').textContent = 'toque para adicionar foto';
+  pendingPhoto.abastecimento = null;
+  openModal('overlay-abastecimento');
+});
+
+document.getElementById('a-photo-file').addEventListener('change', async e=>{
+  const file = e.target.files[0]; if(!file) return;
+  const dataUrl = await compressImage(file, 900);
+  pendingPhoto.abastecimento = dataUrl;
+  document.getElementById('a-photo-label').textContent = 'foto adicionada — toque para trocar';
+  const status = document.getElementById('a-ocr-status');
+  status.textContent = 'lendo o odômetro…'; status.classList.add('show');
+  try{
+    const km = await readOdometerFromPhoto(dataUrl);
+    if(km){
+      document.getElementById('a-km-final').value = km;
+      status.textContent = `km lido automaticamente: ${km.toLocaleString('pt-BR')} — confira antes de salvar`;
+    } else {
+      status.textContent = 'não consegui ler o número com segurança — preencha o km final manualmente';
+    }
+  }catch(err){
+    status.textContent = 'falha ao tentar ler a foto — preencha o km final manualmente';
+  }
+});
+
+document.getElementById('btn-save-abastecimento').addEventListener('click', async ()=>{
+  const kmInicial = Number(document.getElementById('a-km-inicial').value);
+  const kmFinal = Number(document.getElementById('a-km-final').value);
+  const litros = Number(document.getElementById('a-litros').value);
+  const valor = Number(document.getElementById('a-valor').value);
+  const err = document.getElementById('a-err');
+  if(!kmInicial || !kmFinal || !litros || !valor || kmFinal<=kmInicial){ err.classList.add('show'); return; }
+  err.classList.remove('show');
+  const rec = { id: uid(), data: document.getElementById('a-data').value, kmInicial, kmFinal, litros, valor, foto: pendingPhoto.abastecimento };
+  abastecimentos.push(rec);
+  await store.set('abastecimentos', abastecimentos);
+  if(vehicle && kmFinal > vehicle.km){ vehicle.km = kmFinal; await store.set('veiculo', vehicle); }
+  closeModal('overlay-abastecimento');
+  renderAll();
+});
+
+(async function init(){
+  vehicle = await store.get('veiculo');
+  manutencoes = (await store.get('manutencoes')) || [];
+  abastecimentos = (await store.get('abastecimentos')) || [];
+  renderAll();
+  if(!vehicle){
+    document.querySelectorAll('.tabbar button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.querySelector('[data-view=veiculo]').classList.add('active');
+    document.getElementById('view-veiculo').classList.add('active');
+  }
+})();
+</script>
+<script src="supabase/config.js"></script>
+<script type="module" src="js/supabase-auth-main.js"></script>
 </body>
 </html>
